@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Segurança do Paciente - RHP</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rhp: {
+                            green: '#006838',
+                            red: '#c1272d',
+                            gold: '#d4af37',
+                            light: '#f0f4f8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js for Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- XLSX for Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-rhp-light font-sans text-gray-800 min-h-screen">
+
+    <!-- Header / Logo -->
+    <header class="bg-white shadow-sm py-4 px-6 fixed top-0 w-full z-50 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <!-- Official Uploaded Logo -->
+            <img src="assets/logo.png" alt="RHP Logo" class="w-14 h-14 object-contain">
+            <div>
+                <h1 class="text-xl font-black text-rhp-green leading-none uppercase tracking-tight">Real Hospital Português</h1>
+                <p class="text-[11px] text-gray-400 font-bold tracking-[0.2em] uppercase mt-1">Gerenciamento de Risco</p>
+            </div>
+        </div>
+        <div id="user-info" class="hidden text-sm font-semibold text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+            Matrícula: <span id="current-matricula">---</span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="pt-24 pb-12 px-4 max-w-5xl mx-auto min-h-screen flex flex-col items-center justify-center">
+        
+        <!-- View: LOGIN -->
+        <section id="view-login" class="view w-full max-w-md bg-white rounded-3xl shadow-xl p-10 text-center animate-fade-in">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-2">Bem-vindo</h2>
+            <p class="text-gray-500 mb-8">Digite sua matrícula para iniciar a experiência.</p>
+            
+            <div class="space-y-4">
+                <input type="text" id="input-matricula" placeholder="Digite sua matrícula" class="w-full px-6 py-4 rounded-2xl border-2 border-gray-100 focus:border-rhp-green outline-none text-center text-xl font-bold tracking-widest transition-all">
+                <button id="btn-login" class="w-full bg-rhp-green hover:bg-green-800 text-white font-bold py-4 rounded-2xl shadow-lg transform transition-all hover:scale-[1.02] active:scale-95">
+                    Iniciar Experiência
+                </button>
+            </div>
+
+            <div class="mt-8 grid grid-cols-2 gap-4">
+                <button class="btn-notify-ext flex flex-col items-center justify-center p-4 bg-gray-50 rounded-2xl border border-gray-100 hover:bg-gray-100 transition-colors group">
+                    <i data-lucide="bell" class="w-6 h-6 text-rhp-red mb-2"></i>
+                    <span class="text-[10px] font-bold uppercase text-gray-500">Notificar Ocorrência</span>
+                </button>
+                <button id="btn-library-home" class="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-2xl border border-gray-100 hover:bg-gray-100 transition-colors group">
+                    <i data-lucide="play-circle" class="w-6 h-6 text-rhp-green mb-2"></i>
+                    <span class="text-[10px] font-bold uppercase text-gray-500">Cenários Educativos</span>
+                </button>
+            </div>
+            
+            <p class="mt-8 text-xs text-gray-400 italic">"Identificar riscos é o primeiro passo para prevenir eventos adversos."</p>
+            
+            <button id="btn-admin-access" class="mt-12 text-gray-300 hover:text-gray-500 transition-colors text-xs uppercase tracking-widest">
+                Acesso Administrativo
+            </button>
+        </section>
+
+        <!-- View: SCENARIO SELECTION -->
+        <section id="view-selection" class="view hidden w-full animate-fade-in">
+            <div class="text-center mb-10">
+                <h2 class="text-4xl font-black text-gray-900 mb-4 tracking-tight">Caça ao Risco</h2>
+                <p class="text-xl text-gray-500">Escolha o ambiente hospitalar para identificar riscos assistenciais.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 h-96">
+                <!-- UTI Card -->
+                <button id="select-uti" class="group relative overflow-hidden rounded-3xl shadow-lg border-2 border-transparent hover:border-rhp-green transition-all">
+                    <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all z-10"></div>
+                    <img src="assets/uti.png" class="absolute inset-0 w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700">
+                    <div class="relative z-20 h-full flex flex-col items-center justify-center text-white p-8">
+                        <i data-lucide="activity" class="w-12 h-12 mb-4"></i>
+                        <h3 class="text-3xl font-bold">UTI</h3>
+                        <p class="text-sm opacity-90">Unidade de Terapia Intensiva</p>
+                    </div>
+                </button>
+
+                <!-- ENFERMARIA Card -->
+                <button id="select-ward" class="group relative overflow-hidden rounded-3xl shadow-lg border-2 border-transparent hover:border-rhp-red transition-all">
+                    <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all z-10"></div>
+                    <img src="assets/ward.png" class="absolute inset-0 w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700">
+                    <div class="relative z-20 h-full flex flex-col items-center justify-center text-white p-8">
+                        <i data-lucide="home" class="w-12 h-12 mb-4"></i>
+                        <h3 class="text-3xl font-bold">Enfermaria</h3>
+                        <p class="text-sm opacity-90">Unidade de Internação</p>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- View: GAME -->
+        <section id="view-game" class="view hidden w-full max-w-4xl animate-fade-in">
+            <div class="flex justify-between items-end mb-4 px-2">
+                <div>
+                    <h2 id="scenario-title" class="text-2xl font-bold text-gray-900">Encontrando Riscos...</h2>
+                    <p class="text-sm text-gray-500">Clique nos pontos onde você identifica falhas de segurança.</p>
+                </div>
+                <div class="flex gap-4">
+                    <button id="game-restart-btn" class="bg-white rounded-xl shadow-md px-4 py-2 text-center hover:bg-gray-50 transition-colors border border-gray-100">
+                        <i data-lucide="refresh-cw" class="w-4 h-4 text-gray-400"></i>
+                    </button>
+                    <div class="bg-white rounded-xl shadow-md px-4 py-2 text-center min-w-[100px]">
+                        <p class="text-[10px] uppercase text-gray-400 font-bold">Riscos</p>
+                        <p class="text-xl font-black text-rhp-green"><span id="found-count">0</span>/5</p>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md px-4 py-2 text-center min-w-[100px]">
+                        <p class="text-[10px] uppercase text-gray-400 font-bold">Tempo</p>
+                        <p id="game-timer" class="text-xl font-black text-rhp-red">60</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scene Wrapper -->
+            <div id="scene-container" class="relative bg-black rounded-3xl overflow-hidden shadow-2xl border-4 border-white aspect-video">
+                <img id="scene-img" src="" class="w-full h-full object-cover">
+                <!-- Hotspots will be injected here -->
+                <div id="hotspots-overlay" class="absolute inset-0"></div>
+            </div>
+
+            <!-- Risks List -->
+            <div class="mt-8 flex flex-wrap gap-2 justify-center" id="risks-chips-container">
+                <!-- Chips will indicate which risks were found -->
+            </div>
+        </section>
+
+        <!-- View: LIBRARY -->
+        <section id="view-library" class="view hidden w-full animate-fade-in">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-black text-gray-900">Biblioteca de Vídeos</h2>
+                <button id="btn-back-library" class="text-sm font-bold text-rhp-green flex items-center gap-2">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+                </button>
+            </div>
+            
+            <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Video Card Example -->
+                <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 group">
+                    <div class="aspect-video bg-gray-200 relative flex items-center justify-center">
+                        <i data-lucide="play" class="w-12 h-12 text-white opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                        <p class="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] px-2 py-1 rounded">03:45</p>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="font-bold text-gray-800 mb-1">Dicas de Higienização</h4>
+                        <p class="text-xs text-gray-500">Aprenda o passo a passo da lavagem das mãos.</p>
+                    </div>
+                </div>
+                <!-- Add more cards as needed -->
+            </div>
+            
+            <div class="mt-12 p-8 bg-rhp-green/5 rounded-[40px] border-2 border-dashed border-rhp-green/20 text-center">
+                <i data-lucide="upload-cloud" class="w-12 h-12 text-rhp-green opacity-30 mx-auto mb-4"></i>
+                <h5 class="font-bold text-rhp-green">Espaço para Novos Vídeos</h5>
+                <p class="text-sm text-gray-500 max-w-xs mx-auto">Para adicionar vídeos, basta colocar os arquivos na pasta /assets e me solicitar a atualização da lista.</p>
+            </div>
+        </section>
+
+        <section id="view-quiz" class="view hidden w-full max-w-2xl bg-white rounded-3xl shadow-xl p-10 animate-fade-in relative">
+            <button id="btn-back-selection-quiz" class="absolute top-6 left-6 text-gray-400 hover:text-rhp-green transition-colors">
+                <i data-lucide="arrow-left" class="w-6 h-6"></i>
+            </button>
+            <div class="flex items-center justify-between mb-8 px-8">
+                <h2 class="text-2xl font-extrabold text-rhp-green">Quiz Inteligente</h2>
+                <span class="text-sm font-bold text-gray-400">Questão <span id="quiz-page">1</span>/5</span>
+            </div>
+            
+            <div class="mb-10">
+                <div class="h-2 w-full bg-gray-100 rounded-full mb-6">
+                    <div id="quiz-progress-bar" class="h-full bg-rhp-green rounded-full transition-all duration-500" style="width: 20%;"></div>
+                </div>
+                <h3 id="quiz-question" class="text-xl md:text-2xl font-bold text-gray-800 leading-tight"></h3>
+            </div>
+
+            <div id="quiz-options" class="grid grid-cols-1 gap-4">
+                <!-- Buttons injected here -->
+            </div>
+
+            <!-- Feedback Modal (Internal to Quiz) -->
+            <div id="quiz-feedback" class="mt-8 hidden p-6 rounded-2xl border-2 animate-bounce-in">
+                <p id="quiz-feedback-text" class="font-bold text-lg mb-2"></p>
+                <p id="quiz-rationale" class="text-gray-600 text-sm"></p>
+                <button id="btn-next-quiz" class="mt-4 bg-gray-800 text-white font-bold py-2 px-6 rounded-xl text-sm">
+                    Continuar
+                </button>
+            </div>
+        </section>
+
+        <!-- View: RESULTS -->
+        <section id="view-results" class="view hidden w-full max-w-2xl bg-white rounded-[40px] shadow-2xl overflow-hidden animate-fade-in">
+            <div class="bg-rhp-green p-12 text-center text-white">
+                <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-4 opacity-80">Resultado da Experiência</h2>
+                <h3 id="result-badge" class="text-5xl font-black mb-2">Guardião da Segurança</h3>
+                <p class="text-white/70 max-w-xs mx-auto text-sm">Excelente visão sistêmica! Você é um agente essencial para a segurança de nossos pacientes.</p>
+            </div>
+            
+            <div class="p-10">
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-gray-50 rounded-3xl p-6 text-center">
+                        <p class="text-xs font-bold text-gray-400 uppercase mb-1">Pontuação Final</p>
+                        <p id="final-score" class="text-4xl font-black text-rhp-green">0</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-3xl p-6 text-center">
+                        <p class="text-xs font-bold text-gray-400 uppercase mb-1">Tempo Total</p>
+                        <p id="final-time" class="text-4xl font-black text-gray-800">45s</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <button class="btn-notify-ext w-full bg-rhp-green text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg">
+                        <i data-lucide="bell"></i> Notificar uma Ocorrência
+                    </button>
+                    <button id="btn-go-library-results" onclick="console.log('Botão clicado'); alert('Redirecionando para Biblioteca...'); renderView('library')" class="w-full bg-white border-2 border-gray-100 text-gray-600 font-bold py-4 rounded-2xl flex items-center justify-center gap-2 hover:bg-gray-50">
+                        <i data-lucide="book-open"></i> Acessar Conteúdos Educativos
+                    </button>
+                    <button id="btn-restart" class="w-full text-xs font-bold text-gray-400 uppercase tracking-widest pt-4">
+                        Refazer Experiência
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- View: ADMIN DASHBOARD -->
+        <section id="view-admin" class="view hidden w-full animate-fade-in">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="text-3xl font-black text-gray-900">Dashboard de Inteligência</h2>
+                <div class="flex gap-4">
+                    <button id="btn-reset-data" class="bg-rhp-red text-white px-6 py-2 rounded-xl font-bold flex items-center gap-2 text-sm shadow-md">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Resetar Dados
+                    </button>
+                    <button id="btn-export-excel" class="bg-rhp-green text-white px-6 py-2 rounded-xl font-bold flex items-center gap-2 text-sm shadow-md">
+                        <i data-lucide="download" class="w-4 h-4"></i> Exportar Dados
+                    </button>
+                    <button id="btn-logout-admin" class="bg-gray-200 text-gray-600 px-6 py-2 rounded-xl font-bold text-sm">
+                        Sair
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <p class="text-xs font-bold text-gray-400 uppercase mb-2">Total Participantes</p>
+                    <h4 id="admin-total-users" class="text-3xl font-black text-gray-900">0</h4>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <p class="text-xs font-bold text-gray-400 uppercase mb-2">Média de Acertos</p>
+                    <h4 id="admin-avg-score" class="text-3xl font-black text-rhp-green">0%</h4>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <p class="text-xs font-bold text-gray-400 uppercase mb-2">Top Risco Perdido</p>
+                    <h4 id="admin-top-missed" class="text-base font-bold text-rhp-red leading-tight">Nenhum</h4>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <p class="text-xs font-bold text-gray-400 uppercase mb-2">Tempo Médio</p>
+                    <h4 id="admin-avg-time" class="text-3xl font-black text-gray-900">0s</h4>
+                </div>
+            </div>
+
+            <!-- Modal: VIDEO PLAYER -->
+    <div id="modal-video-player" class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/90 hidden">
+        <div class="bg-white rounded-3xl overflow-hidden max-w-4xl w-full animate-fade-in shadow-2xl relative">
+            <button id="btn-close-video" class="absolute top-4 right-4 z-50 bg-black/50 text-white w-10 h-10 rounded-full flex items-center justify-center hover:bg-black/70 transition-all">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="aspect-video w-full bg-black">
+                <video id="main-video-player" controls class="w-full h-full">
+                    Seu navegador não suporta a execução de vídeos.
+                </video>
+            </div>
+            <div class="p-8">
+                <h3 id="video-player-title" class="text-2xl font-bold text-gray-900 mb-2">Título do Vídeo</h3>
+                <p id="video-player-desc" class="text-gray-500">Descrição do vídeo selecionado.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+                <div class="bg-white p-8 rounded-[32px] shadow-sm border border-gray-100">
+                    <h5 class="font-bold text-gray-800 mb-6 flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-rhp-green"></i> Desempenho por Risco
+                    </h5>
+                    <canvas id="chart-risks" height="250"></canvas>
+                </div>
+                <div class="bg-white p-8 rounded-[32px] shadow-sm border border-gray-100">
+                    <h5 class="font-bold text-gray-800 mb-6 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-rhp-red"></i> Distribuição de Rank
+                    </h5>
+                    <div class="flex items-center justify-center">
+                        <canvas id="chart-rank" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Intelligence Insights -->
+            <div class="bg-gray-900 text-white p-8 rounded-[40px] mb-10">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="bg-rhp-gold p-2 rounded-lg">
+                        <i data-lucide="cpu" class="w-5 h-5 text-gray-900"></i>
+                    </div>
+                    <h5 class="text-xl font-bold">Insights Estratégicos (IA)</h5>
+                </div>
+                <div id="admin-insights-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Insights will be injected -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-risk-feedback" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 hidden backdrop-blur-sm">
+        <div class="bg-white rounded-[32px] p-10 max-w-md w-full animate-bounce-in shadow-2xl relative overflow-hidden">
+            <div id="feedback-accent" class="absolute top-0 left-0 w-full h-2 bg-gray-500"></div>
+            <div id="feedback-icon-container" class="flex items-center justify-center w-16 h-16 rounded-2xl mb-6">
+                <!-- Icon Here -->
+            </div>
+            <h3 id="feedback-risk-name" class="text-2xl font-black text-gray-900 mb-2">Nome do Risco</h3>
+            <div id="feedback-class" class="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-4 bg-gray-100 text-gray-500">
+                Classe
+            </div>
+            <p id="feedback-impact" class="text-gray-600 mb-8 leading-relaxed">Impacto potencial detalhado aqui.</p>
+            <button id="btn-close-feedback" class="w-full bg-gray-900 text-white font-bold py-4 rounded-2xl shadow-lg transition-transform active:scale-95">
+                Continuar
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-admin-login" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-rhp-green/90 hidden">
+        <div class="bg-white rounded-3xl p-10 max-w-sm w-full animate-fade-in shadow-2xl">
+            <h3 class="text-2xl font-bold text-rhp-green mb-6 text-center">Gerenciamento de Risco</h3>
+            <input type="password" id="input-admin-pass" placeholder="Senha de Acesso" class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 focus:border-rhp-green outline-none text-center mb-4">
+            <button id="btn-admin-login-submit" class="w-full bg-rhp-green text-white font-bold py-4 rounded-xl shadow-lg">
+                Entrar Dashboard
+            </button>
+            <button id="btn-close-admin-login" class="w-full text-xs text-gray-400 mt-4 uppercase font-bold tracking-widest">Cancelar</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
